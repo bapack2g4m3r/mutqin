@@ -167,11 +167,7 @@ export default function RaporMassalPage() {
     }
   }
 
-  const tanggalStr = new Date().toLocaleDateString('id-ID', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric'
-  })
+  const tanggalStr = '3 Oktober 2026'
 
   // ─────────────────────────────────────────────────────────────────────────────
   // RENDER: PRINT VIEW

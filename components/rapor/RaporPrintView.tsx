@@ -159,7 +159,7 @@ export default function RaporPrintView({ siswaId, backUrl }: RaporPrintViewProps
     )
   }
 
-  const ts = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })
+  const ts = '3 Oktober 2026'
   const s = data.siswa
   const r = data.rapor
 
