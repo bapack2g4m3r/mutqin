@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { useSession } from 'next-auth/react'
 
 const OFFLINE_QUEUE_KEY = 'mutqin_offline_queue'
@@ -78,6 +78,7 @@ export function OfflineSyncManager() {
   const [pendingSetoran, setPendingSetoran] = useState(0)
   const [pendingPts, setPendingPts] = useState(0)
   const [syncing, setSyncing] = useState(false)
+  const isSyncingRef = useRef(false)
   const [syncSuccessMsg, setSyncSuccessMsg] = useState<string | null>(null)
 
   const updatePendingCount = useCallback(() => {
@@ -99,26 +100,31 @@ export function OfflineSyncManager() {
   }, [])
 
   const handleFlushAll = useCallback(async () => {
-    if (!navigator.onLine || syncing) return
+    if (typeof window === 'undefined' || !navigator.onLine || isSyncingRef.current) return
+    isSyncingRef.current = true
     setSyncing(true)
 
-    const [sentSetoran, sentPts] = await Promise.all([
-      flushSetoranQueue(),
-      flushPtsQueue(),
-    ])
+    try {
+      const [sentSetoran, sentPts] = await Promise.all([
+        flushSetoranQueue(),
+        flushPtsQueue(),
+      ])
 
-    setSyncing(false)
-    updatePendingCount()
+      updatePendingCount()
 
-    const totalSent = sentSetoran + sentPts
-    if (totalSent > 0) {
-      const parts = []
-      if (sentSetoran > 0) parts.push(`${sentSetoran} setoran`)
-      if (sentPts > 0) parts.push(`${sentPts} nilai ujian PTS`)
-      setSyncSuccessMsg(`✅ ${parts.join(' & ')} berhasil terkirim!`)
-      setTimeout(() => setSyncSuccessMsg(null), 4000)
+      const totalSent = sentSetoran + sentPts
+      if (totalSent > 0) {
+        const parts = []
+        if (sentSetoran > 0) parts.push(`${sentSetoran} setoran`)
+        if (sentPts > 0) parts.push(`${sentPts} nilai ujian PTS`)
+        setSyncSuccessMsg(`✅ ${parts.join(' & ')} berhasil terkirim!`)
+        setTimeout(() => setSyncSuccessMsg(null), 4000)
+      }
+    } finally {
+      isSyncingRef.current = false
+      setSyncing(false)
     }
-  }, [syncing, updatePendingCount])
+  }, [updatePendingCount])
 
   useEffect(() => {
     if (status !== 'authenticated') return
