@@ -200,10 +200,11 @@ export default function RaporMassalPage() {
             .rapor-page {
               width: 100% !important;
               max-width: 100% !important;
-              min-height: auto !important;
+              min-height: 297mm !important;
               height: auto !important;
               margin: 0 !important;
-              padding: 0 !important;
+              padding: 12mm 15mm !important;
+              box-sizing: border-box !important;
               box-shadow: none !important;
               border: none !important;
               page-break-after: always !important;
@@ -217,7 +218,7 @@ export default function RaporMassalPage() {
             }
             @page {
               size: A4 portrait;
-              margin: 12mm 15mm 12mm 15mm;
+              margin: 0;
             }
           }
 
@@ -416,18 +417,26 @@ export default function RaporMassalPage() {
           .ttd-section {
             display: flex;
             justify-content: flex-end;
-            font-size: 11px;
+            font-size: 13px;
             page-break-inside: avoid;
             break-inside: avoid;
           }
           .ttd-box {
             text-align: left;
-            width: 200px;
+            width: 230px;
+          }
+          .ttd-box .ttd-tanggal {
+            font-weight: bold;
+            margin-bottom: 4px;
+          }
+          .ttd-box .ttd-jabatan {
+            font-weight: bold;
           }
           .ttd-box .nama-ttd {
             font-weight: bold;
-            margin-top: 45px;
+            margin-top: 50px;
             display: inline-block;
+            text-decoration: underline;
           }
         `}} />
 
@@ -600,8 +609,8 @@ export default function RaporMassalPage() {
               {/* TTD */}
               <div className="ttd-section">
                 <div className="ttd-box">
-                  <div style={{ marginBottom: '4px' }}>Tajurhalang, {tanggalStr}</div>
-                  <div>Wali Tahfizh</div>
+                  <div className="ttd-tanggal">Tajurhalang, {tanggalStr}</div>
+                  <div className="ttd-jabatan">Wali Tahfizh</div>
                   <div className="nama-ttd">
                     {siswa.halaqah?.guru?.user?.name || '_________________________'}
                   </div>

@@ -186,13 +186,21 @@ export default function RaporPrintView({ siswaId, backUrl }: RaporPrintViewProps
             display: block !important;
           }
           div[style*="display: flex"] { display: block !important; background: white !important; min-height: auto !important; }
+          .print-wrapper {
+            padding: 0 !important;
+            margin: 0 !important;
+            overflow: visible !important;
+            display: block !important;
+          }
           .print-container {
             width: 100% !important;
+            min-width: auto !important;
             max-width: 100% !important;
-            min-height: auto !important;
+            min-height: 297mm !important;
             height: auto !important;
             margin: 0 !important;
-            padding: 0 !important;
+            padding: 12mm 15mm !important;
+            box-sizing: border-box !important;
             box-shadow: none !important;
             border: none !important;
             page-break-inside: avoid !important;
@@ -200,61 +208,147 @@ export default function RaporPrintView({ siswaId, backUrl }: RaporPrintViewProps
           }
           @page {
             size: A4 portrait;
-            margin: 12mm 15mm 12mm 15mm;
+            margin: 0;
           }
         }
         
+        body {
+          background: #f1f5f9;
+          margin: 0;
+          padding: 0;
+        }
+
+        .print-nav-bar {
+          position: sticky;
+          top: 0;
+          background: rgba(255, 255, 255, 0.96);
+          backdrop-filter: blur(8px);
+          border-bottom: 1px solid #e2e8f0;
+          padding: 10px 20px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          z-index: 100;
+          box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+          font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        .nav-left {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          min-width: 0;
+        }
+        .nav-btn-back {
+          background: white;
+          color: #475569;
+          padding: 8px 16px;
+          border-radius: 8px;
+          font-weight: 600;
+          font-size: 13px;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          cursor: pointer;
+          border: 1px solid #cbd5e1;
+          transition: all 0.15s;
+          white-space: nowrap;
+        }
+        .nav-btn-back:hover {
+          background: #f8fafc;
+          color: #0f172a;
+        }
+        .nav-title-group {
+          min-width: 0;
+        }
+        .nav-title {
+          font-size: 14px;
+          font-weight: 700;
+          color: #0f172a;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .nav-subtitle {
+          font-size: 11px;
+          color: #64748b;
+        }
+        .nav-right {
+          flex-shrink: 0;
+        }
+        .nav-btn-print {
+          background: #2563eb;
+          color: white;
+          padding: 8px 18px;
+          border-radius: 8px;
+          font-size: 13px;
+          font-weight: 600;
+          box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          cursor: pointer;
+          border: none;
+          transition: all 0.15s;
+          white-space: nowrap;
+        }
+        .nav-btn-print:hover {
+          background: #1d4ed8;
+        }
+
+        .mobile-tip {
+          display: none;
+          background: #eff6ff;
+          color: #1e40af;
+          border-bottom: 1px solid #dbeafe;
+          padding: 8px 16px;
+          font-size: 12px;
+          text-align: center;
+          font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        @media screen and (max-width: 768px) {
+          .mobile-tip {
+            display: block;
+          }
+          .nav-subtitle {
+            display: none;
+          }
+        }
+
+        .print-wrapper {
+          width: 100%;
+          overflow-x: auto;
+          -webkit-overflow-scrolling: touch;
+          padding: 24px 16px;
+          box-sizing: border-box;
+          display: flex;
+          justify-content: center;
+        }
+
+        @media screen and (max-width: 820px) {
+          .print-wrapper {
+            justify-content: flex-start;
+            padding: 12px 8px;
+          }
+          .print-container {
+            margin: 0 !important;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08) !important;
+          }
+        }
+
         .print-container {
           background: white;
           width: 210mm;
-          max-width: 100%;
+          min-width: 210mm;
           min-height: 297mm;
-          margin: 40px auto;
+          margin: 0 auto;
           padding: 14mm 15mm;
           box-shadow: 0 10px 30px rgba(0,0,0,0.1);
           color: black;
           font-family: 'Times New Roman', Times, serif;
           box-sizing: border-box;
         }
-
-        .btn-print {
-          position: fixed;
-          bottom: 40px;
-          right: 40px;
-          background: #2563eb;
-          color: white;
-          padding: 16px 32px;
-          border-radius: 50px;
-          font-size: 16px;
-          font-weight: bold;
-          box-shadow: 0 10px 25px rgba(37, 99, 235, 0.4);
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          cursor: pointer;
-          border: none;
-          z-index: 100;
-          transition: all 0.2s;
-        }
-        .btn-print:hover { background: #1d4ed8; transform: translateY(-3px); }
-        .btn-back {
-          position: fixed;
-          top: 40px;
-          left: 40px;
-          background: white;
-          color: #64748b;
-          padding: 12px 24px;
-          border-radius: 50px;
-          font-weight: 600;
-          box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          cursor: pointer;
-          border: 1px solid #e2e8f0;
-          z-index: 100;
-        }
-        .btn-back:hover { background: #f8fafc; }
 
         /* KOP SURAT */
         .kop-surat {
@@ -424,37 +518,61 @@ export default function RaporPrintView({ siswaId, backUrl }: RaporPrintViewProps
         .ttd-section {
           display: flex;
           justify-content: flex-end;
-          font-size: 11px;
+          font-size: 13px;
           page-break-inside: avoid;
           break-inside: avoid;
         }
         .ttd-box {
           text-align: left;
-          width: 200px;
+          width: 230px;
+        }
+        .ttd-box .ttd-tanggal {
+          font-weight: bold;
+          margin-bottom: 4px;
+        }
+        .ttd-box .ttd-jabatan {
+          font-weight: bold;
         }
         .ttd-box .nama-ttd {
           font-weight: bold;
-          margin-top: 45px;
+          margin-top: 50px;
           display: inline-block;
+          text-decoration: underline;
         }
       `}} />
 
-      <button className="btn-back no-print" onClick={handleBack}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
-        </svg>
-        Kembali
-      </button>
+      {/* Top Control Bar (Mobile & Desktop Friendly) */}
+      <div className="print-nav-bar no-print">
+        <div className="nav-left">
+          <button className="nav-btn-back" onClick={handleBack} id="btn-back-rapor">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+            </svg>
+            Kembali
+          </button>
+          <div className="nav-title-group">
+            <div className="nav-title">{s.nama}</div>
+            <div className="nav-subtitle">Kelas {s.kelasRef?.nama || '-'} {s.nis ? `· NIS ${s.nis}` : ''}</div>
+          </div>
+        </div>
 
-      <button className="btn-print no-print" onClick={() => window.print()}>
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-          <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
-          <rect x="6" y="14" width="12" height="8"/>
-        </svg>
-        Cetak Rapor (A4)
-      </button>
+        <div className="nav-right">
+          <button className="nav-btn-print" onClick={() => window.print()} id="btn-print-rapor">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+              <rect x="6" y="14" width="12" height="8"/>
+            </svg>
+            <span>Cetak / Simpan PDF</span>
+          </button>
+        </div>
+      </div>
 
-      <div className="print-container">
+      <div className="mobile-tip no-print">
+        💡 <span><strong>Tampilan HP:</strong> Geser layar ke samping untuk melihat lembar rapor secara lengkap</span>
+      </div>
+
+      <div className="print-wrapper">
+        <div className="print-container">
         {/* KOP SURAT */}
         <div className="kop-surat">
           <div className="kop-surat-inner">
@@ -587,14 +705,15 @@ export default function RaporPrintView({ siswaId, backUrl }: RaporPrintViewProps
         {/* TTD */}
         <div className="ttd-section">
           <div className="ttd-box">
-            <div style={{ marginBottom: '4px' }}>Tajurhalang, {ts}</div>
-            <div>Wali Tahfizh</div>
+            <div className="ttd-tanggal">Tajurhalang, {ts}</div>
+            <div className="ttd-jabatan">Wali Tahfizh</div>
             <div className="nama-ttd">
               {s.halaqah?.guru?.user?.name || '_________________________'}
             </div>
           </div>
         </div>
 
+      </div>
       </div>
     </>
   )
