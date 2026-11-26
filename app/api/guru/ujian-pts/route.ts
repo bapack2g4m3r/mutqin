@@ -365,8 +365,20 @@ export async function DELETE(req: NextRequest) {
     }, { status: 403 })
   }
 
-  let targetId = setoranId
-  if (!targetId && siswaId) {
+  let targetIds: string[] = []
+  let targetSiswaId = siswaId
+
+  if (setoranId) {
+    const existing = await prisma.setoran.findUnique({
+      where: { id: setoranId },
+      include: { siswa: true }
+    })
+    if (!existing) {
+      return NextResponse.json({ error: 'Data nilai ujian tidak ditemukan' }, { status: 404 })
+    }
+    targetSiswaId = existing.siswaId
+    targetIds = [existing.id]
+  } else if (siswaId) {
     const ptsTypeSetting = await prisma.systemSetting.findUnique({ where: { key: 'PTS_TYPE' } })
     const ptsType = ptsTypeSetting?.value || 'PTS'
     const activeSemester = await prisma.semester.findFirst({ where: { isAktif: true } })
@@ -379,7 +391,7 @@ export async function DELETE(req: NextRequest) {
       select: { id: true, nilaiKomponen: true, jenis: true }
     })
 
-    const found = setorans.find(s => {
+    const matched = setorans.filter(s => {
       try {
         const c = JSON.parse(s.nilaiKomponen)
         const matchType = c.isUjian === true && (c.tipeUjian === ptsType || (!c.tipeUjian && ptsType === 'PTS'))
@@ -390,24 +402,29 @@ export async function DELETE(req: NextRequest) {
       }
     })
 
-    if (!found) {
+    if (matched.length === 0) {
       return NextResponse.json({ error: 'Nilai ujian tidak ditemukan' }, { status: 404 })
     }
-    targetId = found.id
+    targetIds = matched.map(m => m.id)
   }
 
-  // Pastikan setoran milik siswa di halaqah guru ini
-  const existing = await prisma.setoran.findUnique({
-    where: { id: targetId! },
-    include: { siswa: true }
+  // Pastikan siswa merupakan anggota binaan halaqah guru ini
+  const halaqahSiswa = await prisma.halaqah.findFirst({
+    where: {
+      guruId,
+      siswa: { some: { id: targetSiswaId! } }
+    },
+    include: {
+      siswa: { where: { id: targetSiswaId! }, select: { nama: true } }
+    }
   })
 
-  if (!existing) {
-    return NextResponse.json({ error: 'Data nilai ujian tidak ditemukan' }, { status: 404 })
+  if (!halaqahSiswa) {
+    return NextResponse.json({ error: 'Siswa ini bukan anggota binaan halaqah Anda' }, { status: 403 })
   }
 
-  await prisma.setoran.delete({
-    where: { id: targetId! }
+  await prisma.setoran.deleteMany({
+    where: { id: { in: targetIds } }
   })
 
   // Catat activity log
@@ -415,7 +432,7 @@ export async function DELETE(req: NextRequest) {
     data: {
       userId: (session.user as any).id,
       action: 'DELETE_NILAI_UJIAN',
-      description: `Menghapus nilai ujian (${existing.jenis}) untuk siswa ${existing.siswa.nama}`
+      description: `Menghapus nilai ujian (${targetJenis || 'SEMUA'}) untuk siswa ${halaqahSiswa.siswa[0]?.nama || targetSiswaId}`
     }
   }).catch(() => {})
 

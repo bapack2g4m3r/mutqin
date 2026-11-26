@@ -78,19 +78,20 @@ export async function POST(req: NextRequest) {
       setoranMap.get(s.siswaId)!.push(s)
     }
 
-    // Ambil konfigurasi bobot rapor dari SystemSetting
+    // Ambil konfigurasi bobot rapor & tipe ujian aktif dari SystemSetting
     const ptsWeightRecords = await prisma.systemSetting.findMany({
-      where: { key: { in: ['PTS_WEIGHT_HARIAN', 'PTS_WEIGHT_PTS'] } }
+      where: { key: { in: ['PTS_WEIGHT_HARIAN', 'PTS_WEIGHT_PTS', 'PTS_TYPE'] } }
     })
     const ptsWeightMap = new Map(ptsWeightRecords.map(s => [s.key, s.value]))
     const weightHarian = ptsWeightMap.has('PTS_WEIGHT_HARIAN') ? parseInt(ptsWeightMap.get('PTS_WEIGHT_HARIAN')!) || 40 : 40
     const weightPts = ptsWeightMap.has('PTS_WEIGHT_PTS') ? parseInt(ptsWeightMap.get('PTS_WEIGHT_PTS')!) || 60 : 60
+    const activePtsType = ptsWeightMap.get('PTS_TYPE') || 'PTS'
     const customWeights = { harian: weightHarian, pts: weightPts }
 
     const isPtsSetoran = (s: any) => {
       try {
         const p = JSON.parse(s.nilaiKomponen)
-        return p.isUjian === true
+        return p.isUjian === true && (p.tipeUjian === activePtsType || (!p.tipeUjian && activePtsType === 'PTS'))
       } catch {
         return false
       }

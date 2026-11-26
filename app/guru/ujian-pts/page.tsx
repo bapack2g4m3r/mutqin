@@ -113,7 +113,7 @@ function getInitials(nama: string) {
 }
 
 // Feature flag: set ke true jika sudah siap mengaktifkan input nilai ujian Tahsin di masa mendatang
-const SHOW_TAHSIN_INPUT = false
+const SHOW_TAHSIN_INPUT = true
 
 export default function GuruUjianPtsPage() {
   const router = useRouter()
