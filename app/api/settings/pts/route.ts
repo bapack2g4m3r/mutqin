@@ -29,7 +29,16 @@ export async function GET() {
     const settings = await prisma.systemSetting.findMany({
       where: {
         key: {
-          in: ['PTS_ENABLED', 'PTS_DATE_LABEL', 'PTS_WEIGHT_HARIAN', 'PTS_WEIGHT_PTS', 'PTS_TYPE', 'PTS_TITLE']
+          in: [
+            'PTS_ENABLED',
+            'PTS_TAHFIDZ_ENABLED',
+            'PTS_TAHSIN_ENABLED',
+            'PTS_DATE_LABEL',
+            'PTS_WEIGHT_HARIAN',
+            'PTS_WEIGHT_PTS',
+            'PTS_TYPE',
+            'PTS_TITLE'
+          ]
         }
       }
     })
@@ -37,6 +46,8 @@ export async function GET() {
     const map = new Map(settings.map(s => [s.key, s.value]))
 
     const enabled = map.has('PTS_ENABLED') ? map.get('PTS_ENABLED') === 'true' : true
+    const tahfidzEnabled = map.has('PTS_TAHFIDZ_ENABLED') ? map.get('PTS_TAHFIDZ_ENABLED') === 'true' : true
+    const tahsinEnabled = map.has('PTS_TAHSIN_ENABLED') ? map.get('PTS_TAHSIN_ENABLED') === 'true' : true
     const dateLabel = map.get('PTS_DATE_LABEL') || '21 - 23 September 2026'
     const bobotHarian = map.has('PTS_WEIGHT_HARIAN') ? parseInt(map.get('PTS_WEIGHT_HARIAN')!) : 40
     const bobotPts = map.has('PTS_WEIGHT_PTS') ? parseInt(map.get('PTS_WEIGHT_PTS')!) : 60
@@ -45,6 +56,8 @@ export async function GET() {
 
     return NextResponse.json({
       enabled,
+      tahfidzEnabled,
+      tahsinEnabled,
       dateLabel,
       bobotHarian,
       bobotPts,
@@ -54,6 +67,8 @@ export async function GET() {
   } catch (error) {
     return NextResponse.json({
       enabled: true,
+      tahfidzEnabled: true,
+      tahsinEnabled: true,
       dateLabel: '21 - 23 September 2026',
       bobotHarian: 40,
       bobotPts: 60,
@@ -71,7 +86,7 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json()
-    const { enabled, dateLabel, bobotHarian, bobotPts, tipeUjian, judulUjian } = body
+    const { enabled, tahfidzEnabled, tahsinEnabled, dateLabel, bobotHarian, bobotPts, tipeUjian, judulUjian } = body
 
     await ensureTableExists()
 
@@ -80,6 +95,16 @@ export async function POST(request: Request) {
         where: { key: 'PTS_ENABLED' },
         update: { value: String(enabled !== false) },
         create: { key: 'PTS_ENABLED', value: String(enabled !== false) }
+      }),
+      prisma.systemSetting.upsert({
+        where: { key: 'PTS_TAHFIDZ_ENABLED' },
+        update: { value: String(tahfidzEnabled !== false) },
+        create: { key: 'PTS_TAHFIDZ_ENABLED', value: String(tahfidzEnabled !== false) }
+      }),
+      prisma.systemSetting.upsert({
+        where: { key: 'PTS_TAHSIN_ENABLED' },
+        update: { value: String(tahsinEnabled !== false) },
+        create: { key: 'PTS_TAHSIN_ENABLED', value: String(tahsinEnabled !== false) }
       }),
       prisma.systemSetting.upsert({
         where: { key: 'PTS_DATE_LABEL' },
@@ -113,6 +138,8 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       enabled: enabled !== false,
+      tahfidzEnabled: tahfidzEnabled !== false,
+      tahsinEnabled: tahsinEnabled !== false,
       dateLabel: dateLabel || '21 - 23 September 2026',
       bobotHarian: bobotHarian ?? 40,
       bobotPts: bobotPts ?? 60,

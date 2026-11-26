@@ -21,10 +21,12 @@ export async function GET(req: NextRequest) {
   })
 
   const ptsSettingRecords = await prisma.systemSetting.findMany({
-    where: { key: { in: ['PTS_ENABLED', 'PTS_DATE_LABEL', 'PTS_TYPE', 'PTS_TITLE'] } }
+    where: { key: { in: ['PTS_ENABLED', 'PTS_TAHFIDZ_ENABLED', 'PTS_TAHSIN_ENABLED', 'PTS_DATE_LABEL', 'PTS_TYPE', 'PTS_TITLE'] } }
   })
   const ptsSettingMap = new Map(ptsSettingRecords.map(s => [s.key, s.value]))
   const ptsEnabled = ptsSettingMap.has('PTS_ENABLED') ? ptsSettingMap.get('PTS_ENABLED') === 'true' : true
+  const tahfidzEnabled = ptsSettingMap.has('PTS_TAHFIDZ_ENABLED') ? ptsSettingMap.get('PTS_TAHFIDZ_ENABLED') === 'true' : true
+  const tahsinEnabled = ptsSettingMap.has('PTS_TAHSIN_ENABLED') ? ptsSettingMap.get('PTS_TAHSIN_ENABLED') === 'true' : true
   const ptsDateLabel = ptsSettingMap.get('PTS_DATE_LABEL') || '21 - 23 September 2026'
   const ptsType = ptsSettingMap.get('PTS_TYPE') || 'PTS'
   const ptsTitle = ptsSettingMap.get('PTS_TITLE') || 'Penilaian Tengah Semester (PTS)'
@@ -133,6 +135,8 @@ export async function GET(req: NextRequest) {
     } : null,
     ptsSettings: {
       enabled: ptsEnabled,
+      tahfidzEnabled,
+      tahsinEnabled,
       dateLabel: ptsDateLabel,
       tipeUjian: ptsType,
       judulUjian: ptsTitle
@@ -178,7 +182,7 @@ export async function POST(req: NextRequest) {
   // Jalankan query verifikasi secara paralel untuk kecepatan maksimal
   const [settings, halaqahSiswa, activeSemester] = await Promise.all([
     prisma.systemSetting.findMany({
-      where: { key: { in: ['PTS_ENABLED', 'PTS_TYPE'] } }
+      where: { key: { in: ['PTS_ENABLED', 'PTS_TAHFIDZ_ENABLED', 'PTS_TAHSIN_ENABLED', 'PTS_TYPE'] } }
     }),
     prisma.halaqah.findFirst({
       where: {
@@ -198,6 +202,8 @@ export async function POST(req: NextRequest) {
 
   const settingMap = new Map(settings.map(s => [s.key, s.value]))
   const ptsEnabled = settingMap.has('PTS_ENABLED') ? settingMap.get('PTS_ENABLED') === 'true' : true
+  const tahfidzEnabled = settingMap.has('PTS_TAHFIDZ_ENABLED') ? settingMap.get('PTS_TAHFIDZ_ENABLED') === 'true' : true
+  const tahsinEnabled = settingMap.has('PTS_TAHSIN_ENABLED') ? settingMap.get('PTS_TAHSIN_ENABLED') === 'true' : true
   const ptsType = settingMap.get('PTS_TYPE') || 'PTS'
 
   if (!ptsEnabled) {
@@ -299,9 +305,15 @@ export async function POST(req: NextRequest) {
   let savedTahsin: any = null
 
   if (nilaiTahfidz !== undefined && nilaiTahfidz !== null && nilaiTahfidz !== '') {
+    if (!tahfidzEnabled) {
+      return NextResponse.json({ error: 'Input nilai ujian Tahfidz sedang dinonaktifkan oleh Admin.' }, { status: 403 })
+    }
     savedTahfidz = await saveSetoranItem('TAHFIDZ', nilaiTahfidz, isTasmi)
   }
   if (nilaiTahsin !== undefined && nilaiTahsin !== null && nilaiTahsin !== '') {
+    if (!tahsinEnabled) {
+      return NextResponse.json({ error: 'Input nilai ujian Tahsin sedang dinonaktifkan oleh Admin.' }, { status: 403 })
+    }
     savedTahsin = await saveSetoranItem('TAHSIN', nilaiTahsin, false)
   }
 
@@ -309,8 +321,14 @@ export async function POST(req: NextRequest) {
   if (!savedTahfidz && !savedTahsin && nilai !== undefined && nilai !== null && nilai !== '') {
     const targetJenis = (jenis || 'TAHFIDZ').toUpperCase() === 'TAHSIN' ? 'TAHSIN' : 'TAHFIDZ'
     if (targetJenis === 'TAHSIN') {
+      if (!tahsinEnabled) {
+        return NextResponse.json({ error: 'Input nilai ujian Tahsin sedang dinonaktifkan oleh Admin.' }, { status: 403 })
+      }
       savedTahsin = await saveSetoranItem('TAHSIN', nilai, false)
     } else {
+      if (!tahfidzEnabled) {
+        return NextResponse.json({ error: 'Input nilai ujian Tahfidz sedang dinonaktifkan oleh Admin.' }, { status: 403 })
+      }
       savedTahfidz = await saveSetoranItem('TAHFIDZ', nilai, isTasmi)
     }
   }

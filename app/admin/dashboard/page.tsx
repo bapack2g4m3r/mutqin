@@ -67,6 +67,8 @@ export default function AdminDashboard() {
     fetch('/api/settings/pts', { cache: 'no-store' }).then(r => r.json()).then(d => {
       if (d) {
         setPtsEnabled(d.enabled ?? true)
+        setPtsTahfidzEnabled(d.tahfidzEnabled ?? true)
+        setPtsTahsinEnabled(d.tahsinEnabled ?? true)
         setPtsDateLabel(d.dateLabel || '21 - 23 September 2026')
         setPtsBobotHarian(d.bobotHarian ?? 40)
         setPtsBobotPts(d.bobotPts ?? 60)
@@ -90,6 +92,8 @@ export default function AdminDashboard() {
 
   // PTS Settings State
   const [ptsEnabled, setPtsEnabled] = useState(true)
+  const [ptsTahfidzEnabled, setPtsTahfidzEnabled] = useState(true)
+  const [ptsTahsinEnabled, setPtsTahsinEnabled] = useState(true)
   const [ptsDateLabel, setPtsDateLabel] = useState('21 - 23 September 2026')
   const [ptsBobotHarian, setPtsBobotHarian] = useState(40)
   const [ptsBobotPts, setPtsBobotPts] = useState(60)
@@ -99,6 +103,10 @@ export default function AdminDashboard() {
   const [ptsModalOpen, setPtsModalOpen] = useState(false)
 
   const handleSavePtsSettings = async () => {
+    if (ptsEnabled && !ptsTahfidzEnabled && !ptsTahsinEnabled) {
+      alert('Aktifkan minimal satu bidang (Tahfidz atau Tahsin) jika akses input ujian dibuka!')
+      return
+    }
     if (ptsBobotHarian + ptsBobotPts !== 100) {
       alert('Total persentase bobot Harian + Ujian harus berjumlah 100%!')
       return
@@ -110,6 +118,8 @@ export default function AdminDashboard() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           enabled: ptsEnabled,
+          tahfidzEnabled: ptsTahfidzEnabled,
+          tahsinEnabled: ptsTahsinEnabled,
           dateLabel: ptsDateLabel,
           bobotHarian: ptsBobotHarian,
           bobotPts: ptsBobotPts,
@@ -322,7 +332,15 @@ export default function AdminDashboard() {
                   color: ptsEnabled ? '#15803d' : '#b91c1c',
                   letterSpacing: '0.04em'
                 }}>
-                  {ptsEnabled ? 'AKTIF' : 'DITUTUP'}
+                  {!ptsEnabled
+                    ? 'DITUTUP'
+                    : ptsTahfidzEnabled && ptsTahsinEnabled
+                      ? 'AKTIF · Tahfidz & Tahsin'
+                      : ptsTahsinEnabled
+                        ? 'AKTIF · Tahsin Saja'
+                        : ptsTahfidzEnabled
+                          ? 'AKTIF · Tahfidz Saja'
+                          : 'AKTIF'}
                 </span>
               </div>
               <div style={{ fontSize: '10px', color: '#64748b', marginTop: '1px' }}>
@@ -1048,6 +1066,107 @@ export default function AdminDashboard() {
                   boxShadow: '0 2px 4px rgba(0,0,0,0.2)'
                 }} />
               </button>
+            </div>
+
+            {/* 1B. TOGGLE BIDANG UJIAN (TAHFIDZ & TAHSIN) */}
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: '10px',
+              marginBottom: '16px',
+              opacity: ptsEnabled ? 1 : 0.55
+            }}>
+              <div style={{
+                background: ptsTahfidzEnabled ? '#eff6ff' : '#f8fafc',
+                border: ptsTahfidzEnabled ? '1px solid #93c5fd' : '1px solid #e2e8f0',
+                borderRadius: '12px',
+                padding: '12px 14px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '8px'
+              }}>
+                <div>
+                  <div style={{ fontSize: '13px', fontWeight: 700, color: '#1e3a8a' }}>📖 Tahfidz</div>
+                  <div style={{ fontSize: '11px', color: '#64748b' }}>
+                    {ptsTahfidzEnabled ? 'Ditampilkan' : 'Disembunyikan'}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={!ptsEnabled}
+                  onClick={() => setPtsTahfidzEnabled(!ptsTahfidzEnabled)}
+                  style={{
+                    width: '44px',
+                    height: '24px',
+                    borderRadius: '12px',
+                    background: ptsTahfidzEnabled ? '#2563eb' : '#cbd5e1',
+                    position: 'relative',
+                    border: 'none',
+                    cursor: ptsEnabled ? 'pointer' : 'not-allowed',
+                    transition: 'all 0.2s ease',
+                    flexShrink: 0
+                  }}
+                >
+                  <div style={{
+                    width: '18px',
+                    height: '18px',
+                    borderRadius: '50%',
+                    background: 'white',
+                    position: 'absolute',
+                    top: '3px',
+                    left: ptsTahfidzEnabled ? '23px' : '3px',
+                    transition: 'all 0.2s ease',
+                    boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
+                  }} />
+                </button>
+              </div>
+
+              <div style={{
+                background: ptsTahsinEnabled ? '#ecfdf5' : '#f8fafc',
+                border: ptsTahsinEnabled ? '1px solid #6ee7b7' : '1px solid #e2e8f0',
+                borderRadius: '12px',
+                padding: '12px 14px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '8px'
+              }}>
+                <div>
+                  <div style={{ fontSize: '13px', fontWeight: 700, color: '#065f46' }}>🗣 Tahsin</div>
+                  <div style={{ fontSize: '11px', color: '#64748b' }}>
+                    {ptsTahsinEnabled ? 'Ditampilkan' : 'Disembunyikan'}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={!ptsEnabled}
+                  onClick={() => setPtsTahsinEnabled(!ptsTahsinEnabled)}
+                  style={{
+                    width: '44px',
+                    height: '24px',
+                    borderRadius: '12px',
+                    background: ptsTahsinEnabled ? '#059669' : '#cbd5e1',
+                    position: 'relative',
+                    border: 'none',
+                    cursor: ptsEnabled ? 'pointer' : 'not-allowed',
+                    transition: 'all 0.2s ease',
+                    flexShrink: 0
+                  }}
+                >
+                  <div style={{
+                    width: '18px',
+                    height: '18px',
+                    borderRadius: '50%',
+                    background: 'white',
+                    position: 'absolute',
+                    top: '3px',
+                    left: ptsTahsinEnabled ? '23px' : '3px',
+                    transition: 'all 0.2s ease',
+                    boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
+                  }} />
+                </button>
+              </div>
             </div>
 
             {/* PILIHAN JENIS UJIAN */}

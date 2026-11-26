@@ -112,9 +112,6 @@ function getInitials(nama: string) {
   return nama.split(' ').slice(0, 2).map(n => n[0]).join('').toUpperCase()
 }
 
-// Feature flag: set ke true jika sudah siap mengaktifkan input nilai ujian Tahsin di masa mendatang
-const SHOW_TAHSIN_INPUT = true
-
 export default function GuruUjianPtsPage() {
   const router = useRouter()
   const [loading, setLoading] = useState(true)
@@ -123,12 +120,25 @@ export default function GuruUjianPtsPage() {
   const [statusFilter, setStatusFilter] = useState<'SEMUA' | 'BELUM' | 'BELUM_TAHSIN' | 'BELUM_TAHFIDZ' | 'SUDAH'>('SEMUA')
   const [searchQuery, setSearchQuery] = useState('')
   const [activeSemester, setActiveSemester] = useState<{ id: string; nama: string; tahunAjaran: string } | null>(null)
-  const [ptsSettings, setPtsSettings] = useState<{ enabled: boolean; dateLabel: string; tipeUjian?: string; judulUjian?: string }>({
+  const [ptsSettings, setPtsSettings] = useState<{
+    enabled: boolean
+    tahfidzEnabled?: boolean
+    tahsinEnabled?: boolean
+    dateLabel: string
+    tipeUjian?: string
+    judulUjian?: string
+  }>({
     enabled: true,
+    tahfidzEnabled: true,
+    tahsinEnabled: true,
     dateLabel: '21 - 23 September 2026',
     tipeUjian: 'PTS',
     judulUjian: 'Penilaian Tengah Semester (PTS)'
   })
+
+  // Dynamic feature flags from Admin Settings
+  const showTahfidzInput = ptsSettings.tahfidzEnabled ?? true
+  const showTahsinInput = ptsSettings.tahsinEnabled ?? true
 
   // State per baris siswa (Tahfidz & Tahsin)
   const [scoresTahfidz, setScoresTahfidz] = useState<Record<string, string>>({})
@@ -266,8 +276,13 @@ export default function GuruUjianPtsPage() {
     return list
   }, [kelasGroups])
 
-  // Helper to determine if student has completed exam based on active feature flag
-  const isSiswaExamDone = (s: SiswaPtsItem) => SHOW_TAHSIN_INPUT ? s.hasPts : !!s.ptsTahfidz
+  // Helper to determine if student has completed exam based on active Admin toggles
+  const isSiswaExamDone = (s: SiswaPtsItem) => {
+    if (showTahfidzInput && showTahsinInput) return !!(s.ptsTahfidz || s.ptsTahsin)
+    if (showTahfidzInput) return !!s.ptsTahfidz
+    if (showTahsinInput) return !!s.ptsTahsin
+    return false
+  }
 
   const totalAllSiswa = allSiswa.length
   const totalSudahUjian = allSiswa.filter(isSiswaExamDone).length
@@ -294,16 +309,16 @@ export default function GuruUjianPtsPage() {
       if (statusFilter === 'BELUM') {
         matchStatus = !isSiswaExamDone(s)
       } else if (statusFilter === 'BELUM_TAHSIN') {
-        matchStatus = SHOW_TAHSIN_INPUT && !s.ptsTahsin
+        matchStatus = showTahsinInput && !s.ptsTahsin
       } else if (statusFilter === 'BELUM_TAHFIDZ') {
-        matchStatus = !s.ptsTahfidz
+        matchStatus = showTahfidzInput && !s.ptsTahfidz
       } else if (statusFilter === 'SUDAH') {
         matchStatus = isSiswaExamDone(s)
       }
 
       return matchKelas && matchSearch && matchStatus
     })
-  }, [allSiswa, selectedKelas, searchQuery, statusFilter])
+  }, [allSiswa, selectedKelas, searchQuery, statusFilter, showTahfidzInput, showTahsinInput])
 
   // OPTIMISTIC SAVE: Instantly updates local UI with 0ms delay, syncs in background
   const handleSaveRow = async (siswa: SiswaPtsItem, currentIndex?: number) => {
@@ -312,8 +327,8 @@ export default function GuruUjianPtsPage() {
     const rawTf = scoresTahfidz[siswa.id]
     const rawTs = scoresTahsin[siswa.id]
 
-    const hasTfInput = rawTf !== undefined && rawTf.trim() !== ''
-    const hasTsInput = SHOW_TAHSIN_INPUT && rawTs !== undefined && rawTs.trim() !== ''
+    const hasTfInput = showTahfidzInput && rawTf !== undefined && rawTf.trim() !== ''
+    const hasTsInput = showTahsinInput && rawTs !== undefined && rawTs.trim() !== ''
 
     if (!hasTfInput && !hasTsInput) {
       alert(`Mohon masukkan angka nilai untuk ${siswa.nama}`)
@@ -321,7 +336,7 @@ export default function GuruUjianPtsPage() {
     }
 
     let numTf: number | null = null
-    if (hasTfInput) {
+    if (showTahfidzInput && hasTfInput) {
       numTf = Number(rawTf)
       if (isNaN(numTf) || numTf < 0 || numTf > 100) {
         alert('Nilai Tahfidz harus berupa angka antara 0 sampai 100')
@@ -330,7 +345,7 @@ export default function GuruUjianPtsPage() {
     }
 
     let numTs: number | null = null
-    if (SHOW_TAHSIN_INPUT && hasTsInput) {
+    if (showTahsinInput && hasTsInput) {
       numTs = Number(rawTs)
       if (isNaN(numTs) || numTs < 0 || numTs > 100) {
         alert('Nilai Tahsin harus berupa angka antara 0 sampai 100')
@@ -348,7 +363,7 @@ export default function GuruUjianPtsPage() {
       const updatedSiswaList = group.siswa.map(item => {
         if (item.id !== siswa.id) return item
 
-        const updatedTahfidz = numTf !== null ? {
+        const updatedTahfidz = (showTahfidzInput && numTf !== null) ? {
           id: item.ptsTahfidz?.id || 'temp-tf-' + item.id,
           jenis: 'TAHFIDZ',
           isTasmi: isTasmiChecked,
@@ -358,7 +373,7 @@ export default function GuruUjianPtsPage() {
           tanggal: new Date().toISOString()
         } : item.ptsTahfidz
 
-        const updatedTahsin = (SHOW_TAHSIN_INPUT && numTs !== null) ? {
+        const updatedTahsin = (showTahsinInput && numTs !== null) ? {
           id: item.ptsTahsin?.id || 'temp-ts-' + item.id,
           jenis: 'TAHSIN',
           nilaiAkhir: numTs,
@@ -369,7 +384,7 @@ export default function GuruUjianPtsPage() {
 
         return {
           ...item,
-          hasPts: SHOW_TAHSIN_INPUT ? !!(updatedTahfidz || updatedTahsin) : !!updatedTahfidz,
+          hasPts: !!(updatedTahfidz || updatedTahsin),
           hasPtsTahfidz: !!updatedTahfidz,
           hasPtsTahsin: !!updatedTahsin,
           ptsTahfidz: updatedTahfidz,
@@ -379,7 +394,7 @@ export default function GuruUjianPtsPage() {
       })
       return {
         ...group,
-        sudahUjianCount: updatedSiswaList.filter(s => SHOW_TAHSIN_INPUT ? s.hasPts : !!s.ptsTahfidz).length,
+        sudahUjianCount: updatedSiswaList.filter(isSiswaExamDone).length,
         siswa: updatedSiswaList
       }
     }))
@@ -399,8 +414,11 @@ export default function GuruUjianPtsPage() {
       setTimeout(() => {
         setEditingIds(prev => ({ ...prev, [nextSiswa.id]: true }))
         setTimeout(() => {
-          inputRefsTahfidz.current[nextSiswa.id]?.focus()
-          inputRefsTahfidz.current[nextSiswa.id]?.select()
+          const targetRef = showTahfidzInput
+            ? inputRefsTahfidz.current[nextSiswa.id]
+            : inputRefsTahsin.current[nextSiswa.id]
+          targetRef?.focus()
+          targetRef?.select()
         }, 50)
       }, 50)
     }
@@ -409,9 +427,9 @@ export default function GuruUjianPtsPage() {
     setSavingIds(prev => ({ ...prev, [siswa.id]: true }))
     const payload = {
       siswaId: siswa.id,
-      nilaiTahfidz: numTf !== null ? numTf : undefined,
-      isTasmi: isTasmiChecked,
-      nilaiTahsin: (SHOW_TAHSIN_INPUT && numTs !== null) ? numTs : undefined
+      nilaiTahfidz: (showTahfidzInput && numTf !== null) ? numTf : undefined,
+      isTasmi: showTahfidzInput ? isTasmiChecked : false,
+      nilaiTahsin: (showTahsinInput && numTs !== null) ? numTs : undefined
     }
 
     // Persist optimistic update to local cache
@@ -425,7 +443,7 @@ export default function GuruUjianPtsPage() {
             ...group,
             siswa: group.siswa.map(item => {
               if (item.id !== siswa.id) return item
-              const uTf = numTf !== null ? {
+              const uTf = (showTahfidzInput && numTf !== null) ? {
                 id: item.ptsTahfidz?.id || 'temp-tf-' + item.id,
                 jenis: 'TAHFIDZ',
                 isTasmi: isTasmiChecked,
@@ -434,7 +452,7 @@ export default function GuruUjianPtsPage() {
                 catatan: item.ptsTahfidz?.catatan || null,
                 tanggal: new Date().toISOString()
               } : item.ptsTahfidz
-              const uTs = (SHOW_TAHSIN_INPUT && numTs !== null) ? {
+              const uTs = (showTahsinInput && numTs !== null) ? {
                 id: item.ptsTahsin?.id || 'temp-ts-' + item.id,
                 jenis: 'TAHSIN',
                 nilaiAkhir: numTs,
@@ -444,7 +462,7 @@ export default function GuruUjianPtsPage() {
               } : item.ptsTahsin
               return {
                 ...item,
-                hasPts: SHOW_TAHSIN_INPUT ? !!(uTf || uTs) : !!uTf,
+                hasPts: !!(uTf || uTs),
                 hasPtsTahfidz: !!uTf,
                 hasPtsTahsin: !!uTs,
                 ptsTahfidz: uTf,
@@ -603,6 +621,15 @@ export default function GuruUjianPtsPage() {
     <div style={{ minHeight: '100vh', background: '#f8fafc', paddingBottom: '90px' }}>
       {/* RESPONSIVE CSS STYLES FOR MOBILE & DESKTOP */}
       <style>{`
+        .pts-score-input {
+          -moz-appearance: textfield;
+          appearance: textfield;
+        }
+        .pts-score-input::-webkit-inner-spin-button,
+        .pts-score-input::-webkit-outer-spin-button {
+          -webkit-appearance: none;
+          margin: 0;
+        }
         .pts-card {
           background: white;
           border-radius: 16px;
@@ -1112,7 +1139,7 @@ export default function GuruUjianPtsPage() {
               </span>
             </button>
 
-            {SHOW_TAHSIN_INPUT && countBelumTahsin > 0 && countBelumTahsin !== countBelumUjian && (
+            {showTahsinInput && countBelumTahsin > 0 && countBelumTahsin !== countBelumUjian && (
               <button
                 onClick={() => setStatusFilter('BELUM_TAHSIN')}
                 style={{
@@ -1143,7 +1170,7 @@ export default function GuruUjianPtsPage() {
               </button>
             )}
 
-            {countBelumTahfidz > 0 && countBelumTahfidz !== countBelumUjian && (
+            {showTahfidzInput && countBelumTahfidz > 0 && countBelumTahfidz !== countBelumUjian && (
               <button
                 onClick={() => setStatusFilter('BELUM_TAHFIDZ')}
                 style={{
@@ -1359,31 +1386,33 @@ export default function GuruUjianPtsPage() {
                       <div style={{ marginTop: '4px', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                         {isSiswaExamDone(s) ? (
                           <>
-                            {s.ptsTahfidz ? (
-                              <span style={{
-                                background: '#dcfce7',
-                                color: '#15803d',
-                                fontSize: '11px',
-                                fontWeight: 700,
-                                padding: '2px 8px',
-                                borderRadius: '6px'
-                              }}>
-                                ✓ {SHOW_TAHSIN_INPUT ? 'Tahfidz: ' : 'Nilai: '}{s.ptsTahfidz.nilaiAkhir} ({s.ptsTahfidz.predikat})
-                              </span>
-                            ) : SHOW_TAHSIN_INPUT ? (
-                              <span style={{
-                                background: '#fef3c7',
-                                color: '#b45309',
-                                fontSize: '11px',
-                                fontWeight: 600,
-                                padding: '2px 8px',
-                                borderRadius: '6px'
-                              }}>
-                                Tahfidz: Belum
-                              </span>
-                            ) : null}
+                            {showTahfidzInput && (
+                              s.ptsTahfidz ? (
+                                <span style={{
+                                  background: '#dcfce7',
+                                  color: '#15803d',
+                                  fontSize: '11px',
+                                  fontWeight: 700,
+                                  padding: '2px 8px',
+                                  borderRadius: '6px'
+                                }}>
+                                  ✓ {showTahsinInput ? 'Tahfidz: ' : 'Nilai: '}{s.ptsTahfidz.nilaiAkhir} ({s.ptsTahfidz.predikat})
+                                </span>
+                              ) : showTahsinInput ? (
+                                <span style={{
+                                  background: '#fef3c7',
+                                  color: '#b45309',
+                                  fontSize: '11px',
+                                  fontWeight: 600,
+                                  padding: '2px 8px',
+                                  borderRadius: '6px'
+                                }}>
+                                  Tahfidz: Belum
+                                </span>
+                              ) : null
+                            )}
 
-                            {s.ptsTahfidz?.isTasmi && (
+                            {showTahfidzInput && s.ptsTahfidz?.isTasmi && (
                               <span style={{
                                 background: '#fef3c7',
                                 color: '#b45309',
@@ -1396,7 +1425,7 @@ export default function GuruUjianPtsPage() {
                               </span>
                             )}
 
-                            {SHOW_TAHSIN_INPUT && (
+                            {showTahsinInput && (
                               s.ptsTahsin ? (
                                 <span style={{
                                   background: '#dcfce7',
@@ -1406,7 +1435,7 @@ export default function GuruUjianPtsPage() {
                                   padding: '2px 8px',
                                   borderRadius: '6px'
                                 }}>
-                                  ✓ Tahsin: {s.ptsTahsin.nilaiAkhir} ({s.ptsTahsin.predikat})
+                                  ✓ {showTahfidzInput ? 'Tahsin: ' : 'Tahsin: '}{s.ptsTahsin.nilaiAkhir} ({s.ptsTahsin.predikat})
                                 </span>
                               ) : (
                                 <span style={{
@@ -1558,8 +1587,8 @@ export default function GuruUjianPtsPage() {
                       <div className="pts-edit-form">
                         <div className="pts-inputs-group">
                           {/* INPUT TAHFIDZ */}
-                          <div className="pts-input-box-tahfidz">
-                            {SHOW_TAHSIN_INPUT && (
+                          {showTahfidzInput && (
+                            <div className="pts-input-box-tahfidz">
                               <span style={{
                                 fontSize: '10px',
                                 fontWeight: 800,
@@ -1572,65 +1601,67 @@ export default function GuruUjianPtsPage() {
                               }}>
                                 TAHFIDZ
                               </span>
-                            )}
-                            <label style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '3px',
-                              padding: '2px 5px',
-                              borderRadius: '6px',
-                              background: isTasmiChecked ? '#fef3c7' : 'white',
-                              border: isTasmiChecked ? '1px solid #f59e0b' : '1px solid #e2e8f0',
-                              color: isTasmiChecked ? '#92400e' : '#64748b',
-                              fontSize: '10px',
-                              fontWeight: 700,
-                              cursor: ptsSettings.enabled ? 'pointer' : 'not-allowed',
-                              userSelect: 'none',
-                              flexShrink: 0
-                            }}>
+                              <label style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '3px',
+                                padding: '2px 5px',
+                                borderRadius: '6px',
+                                background: isTasmiChecked ? '#fef3c7' : 'white',
+                                border: isTasmiChecked ? '1px solid #f59e0b' : '1px solid #e2e8f0',
+                                color: isTasmiChecked ? '#92400e' : '#64748b',
+                                fontSize: '10px',
+                                fontWeight: 700,
+                                cursor: ptsSettings.enabled ? 'pointer' : 'not-allowed',
+                                userSelect: 'none',
+                                flexShrink: 0
+                              }}>
+                                <input
+                                  type="checkbox"
+                                  disabled={!ptsSettings.enabled}
+                                  checked={isTasmiChecked}
+                                  onChange={e => setTasmis(prev => ({ ...prev, [s.id]: e.target.checked }))}
+                                  style={{ accentColor: '#d97706', cursor: ptsSettings.enabled ? 'pointer' : 'not-allowed', margin: 0 }}
+                                />
+                                <span>Tasmi&apos;</span>
+                              </label>
                               <input
-                                type="checkbox"
+                                ref={el => { inputRefsTahfidz.current[s.id] = el }}
+                                className="pts-score-input"
+                                type="number"
+                                inputMode="numeric"
+                                min={0}
+                                max={100}
                                 disabled={!ptsSettings.enabled}
-                                checked={isTasmiChecked}
-                                onChange={e => setTasmis(prev => ({ ...prev, [s.id]: e.target.checked }))}
-                                style={{ accentColor: '#d97706', cursor: ptsSettings.enabled ? 'pointer' : 'not-allowed', margin: 0 }}
+                                placeholder="Nilai"
+                                value={scoresTahfidz[s.id] ?? ''}
+                                onChange={e => setScoresTahfidz(prev => ({ ...prev, [s.id]: e.target.value }))}
+                                onKeyDown={e => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault()
+                                    handleSaveRow(s, idx)
+                                  }
+                                }}
+                                style={{
+                                  width: showTahsinInput ? '52px' : '64px',
+                                  minWidth: '44px',
+                                  padding: '5px 4px',
+                                  borderRadius: '8px',
+                                  border: '1.5px solid #cbd5e1',
+                                  textAlign: 'center',
+                                  fontWeight: 800,
+                                  fontSize: '13px',
+                                  outline: 'none',
+                                  background: !ptsSettings.enabled ? '#f1f5f9' : 'white',
+                                  color: '#0f172a',
+                                  boxSizing: 'border-box'
+                                }}
                               />
-                              <span>Tasmi&apos;</span>
-                            </label>
-                            <input
-                              ref={el => { inputRefsTahfidz.current[s.id] = el }}
-                              type="number"
-                              min={0}
-                              max={100}
-                              disabled={!ptsSettings.enabled}
-                              placeholder="Nilai"
-                              value={scoresTahfidz[s.id] ?? ''}
-                              onChange={e => setScoresTahfidz(prev => ({ ...prev, [s.id]: e.target.value }))}
-                              onKeyDown={e => {
-                                if (e.key === 'Enter') {
-                                  e.preventDefault()
-                                  handleSaveRow(s, idx)
-                                }
-                              }}
-                              style={{
-                                width: SHOW_TAHSIN_INPUT ? '50px' : '65px',
-                                minWidth: '40px',
-                                padding: '5px 4px',
-                                borderRadius: '8px',
-                                border: '1.5px solid #cbd5e1',
-                                textAlign: 'center',
-                                fontWeight: 800,
-                                fontSize: '13px',
-                                outline: 'none',
-                                background: !ptsSettings.enabled ? '#f1f5f9' : 'white',
-                                color: '#0f172a',
-                                boxSizing: 'border-box'
-                              }}
-                            />
-                          </div>
+                            </div>
+                          )}
 
                           {/* INPUT TAHSIN */}
-                          {SHOW_TAHSIN_INPUT && (
+                          {showTahsinInput && (
                             <div className="pts-input-box-tahsin">
                               <span style={{
                                 fontSize: '10px',
@@ -1646,7 +1677,9 @@ export default function GuruUjianPtsPage() {
                               </span>
                               <input
                                 ref={el => { inputRefsTahsin.current[s.id] = el }}
+                                className="pts-score-input"
                                 type="number"
+                                inputMode="numeric"
                                 min={0}
                                 max={100}
                                 disabled={!ptsSettings.enabled}
@@ -1660,9 +1693,9 @@ export default function GuruUjianPtsPage() {
                                   }
                                 }}
                                 style={{
-                                  width: '50px',
-                                  minWidth: '40px',
-                                  padding: '5px 2px',
+                                  width: showTahfidzInput ? '52px' : '64px',
+                                  minWidth: '44px',
+                                  padding: '5px 4px',
                                   borderRadius: '8px',
                                   border: '1.5px solid #cbd5e1',
                                   textAlign: 'center',
