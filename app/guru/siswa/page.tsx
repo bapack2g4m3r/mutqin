@@ -10,6 +10,7 @@ interface Siswa {
   nama: string
   kelas: string
   setorans: Array<{ nilaiAkhir: number; jenis: string; tanggal: string; predikat: string }>
+  _count?: { setorans: number }
 }
 
 function getInitials(nama: string) {
@@ -270,7 +271,7 @@ export default function GuruSiswaPage() {
                   <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>NIS {s.nis} · Kelas {s.kelas}</div>
                 </div>
                 <div style={{ flexShrink: 0 }}>
-                  {s.setorans.length > 0 ? (
+                  {(s._count?.setorans ?? s.setorans.length) > 0 ? (
                     <span style={{
                       fontSize: '11px',
                       color: '#64748b',
@@ -278,7 +279,7 @@ export default function GuruSiswaPage() {
                       padding: '3px 8px',
                       borderRadius: '8px',
                     }}>
-                      {s.setorans.length}×
+                      {s._count?.setorans ?? s.setorans.length}×
                     </span>
                   ) : (
                     <span style={{ fontSize: '11px', color: '#94a3b8' }}>Belum setor</span>

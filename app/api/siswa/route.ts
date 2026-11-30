@@ -45,6 +45,9 @@ export async function GET(req: NextRequest) {
             orderBy: { tanggal: 'desc' },
             take: 5,
           },
+          _count: {
+            select: { setorans: true },
+          },
         },
         orderBy: [{ kelas: 'asc' }, { nama: 'asc' }],
       }),
