@@ -28,6 +28,26 @@ interface RaporData {
     }
   }
   semester: string
+  raporJudulPeriode?: string
+}
+
+function getTodayIsoLocal(): string {
+  const now = new Date()
+  const y = now.getFullYear()
+  const m = String(now.getMonth() + 1).padStart(2, '0')
+  const d = String(now.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+function formatTanggalIndonesia(dateIso: string): string {
+  if (!dateIso) {
+    return new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+  }
+  const [y, m, d] = dateIso.split('-').map(Number)
+  if (!y || !m || !d) {
+    return new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+  }
+  return new Date(y, m - 1, d).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 interface RaporPrintViewProps {
@@ -40,6 +60,7 @@ export default function RaporPrintView({ siswaId, backUrl }: RaporPrintViewProps
   const [data, setData] = useState<RaporData | null>(null)
   const [loading, setLoading] = useState(true)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [printDate, setPrintDate] = useState<string>(() => getTodayIsoLocal())
 
   useEffect(() => {
     if (!siswaId) return
@@ -159,7 +180,7 @@ export default function RaporPrintView({ siswaId, backUrl }: RaporPrintViewProps
     )
   }
 
-  const ts = '3 Oktober 2026'
+  const ts = formatTanggalIndonesia(printDate)
   const s = data.siswa
   const r = data.rapor
 
@@ -275,6 +296,31 @@ export default function RaporPrintView({ siswaId, backUrl }: RaporPrintViewProps
         }
         .nav-right {
           flex-shrink: 0;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          flex-wrap: wrap;
+        }
+        .nav-date-wrap {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          background: #f8fafc;
+          border: 1px solid #cbd5e1;
+          border-radius: 8px;
+          padding: 5px 10px;
+          font-size: 12px;
+          font-weight: 600;
+          color: #475569;
+        }
+        .nav-date-input {
+          border: none;
+          background: transparent;
+          font-size: 12px;
+          font-weight: 700;
+          color: #0f172a;
+          outline: none;
+          cursor: pointer;
         }
         .nav-btn-print {
           background: #2563eb;
@@ -312,6 +358,9 @@ export default function RaporPrintView({ siswaId, backUrl }: RaporPrintViewProps
             display: block;
           }
           .nav-subtitle {
+            display: none;
+          }
+          .nav-date-label {
             display: none;
           }
         }
@@ -557,6 +606,15 @@ export default function RaporPrintView({ siswaId, backUrl }: RaporPrintViewProps
         </div>
 
         <div className="nav-right">
+          <label className="nav-date-wrap" title="Tanggal titimangsa rapor">
+            <span className="nav-date-label">Titimangsa:</span>
+            <input
+              type="date"
+              className="nav-date-input"
+              value={printDate}
+              onChange={e => setPrintDate(e.target.value)}
+            />
+          </label>
           <button className="nav-btn-print" onClick={() => window.print()} id="btn-print-rapor">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
               <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
@@ -599,7 +657,7 @@ export default function RaporPrintView({ siswaId, backUrl }: RaporPrintViewProps
         {/* JUDUL */}
         <div className="judul-rapor">
           <div>RAPOR TAHSIN TAHFIZH AL QURAN</div>
-          <div>TENGAH SEMESTER {(data.semester || 'GANJIL').toUpperCase()}</div>
+          <div>{(data.raporJudulPeriode || 'UJIAN AKHIR SEMESTER').toUpperCase()} {(data.semester || 'GANJIL').toUpperCase()}</div>
           <div>SMP GLOBAL INSANI SCHOOL</div>
           <div>TAHUN PELAJARAN {s.kelasRef?.tahunAjaran?.nama || '-'}</div>
         </div>

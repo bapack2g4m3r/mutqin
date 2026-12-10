@@ -1,9 +1,7 @@
 import { NextResponse } from 'next/server'
-import { PrismaClient } from '@prisma/client'
+import { prisma } from '@/lib/prisma'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
-
-const prisma = new PrismaClient()
 
 async function ensureTableExists() {
   try {
@@ -37,7 +35,8 @@ export async function GET() {
             'PTS_WEIGHT_HARIAN',
             'PTS_WEIGHT_PTS',
             'PTS_TYPE',
-            'PTS_TITLE'
+            'PTS_TITLE',
+            'RAPOR_JUDUL_PERIODE'
           ]
         }
       }
@@ -53,6 +52,7 @@ export async function GET() {
     const bobotPts = map.has('PTS_WEIGHT_PTS') ? parseInt(map.get('PTS_WEIGHT_PTS')!) : 60
     const tipeUjian = map.get('PTS_TYPE') || 'PTS'
     const judulUjian = map.get('PTS_TITLE') || 'Penilaian Tengah Semester (PTS)'
+    const raporJudulPeriode = map.get('RAPOR_JUDUL_PERIODE') || 'UJIAN AKHIR SEMESTER'
 
     return NextResponse.json({
       enabled,
@@ -62,7 +62,8 @@ export async function GET() {
       bobotHarian,
       bobotPts,
       tipeUjian,
-      judulUjian
+      judulUjian,
+      raporJudulPeriode
     })
   } catch (error) {
     return NextResponse.json({
@@ -73,7 +74,8 @@ export async function GET() {
       bobotHarian: 40,
       bobotPts: 60,
       tipeUjian: 'PTS',
-      judulUjian: 'Penilaian Tengah Semester (PTS)'
+      judulUjian: 'Penilaian Tengah Semester (PTS)',
+      raporJudulPeriode: 'UJIAN AKHIR SEMESTER'
     })
   }
 }
@@ -86,9 +88,13 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json()
-    const { enabled, tahfidzEnabled, tahsinEnabled, dateLabel, bobotHarian, bobotPts, tipeUjian, judulUjian } = body
+    const { enabled, tahfidzEnabled, tahsinEnabled, dateLabel, bobotHarian, bobotPts, tipeUjian, judulUjian, raporJudulPeriode } = body
 
     await ensureTableExists()
+
+    const cleanRaporJudul = typeof raporJudulPeriode === 'string' && raporJudulPeriode.trim()
+      ? raporJudulPeriode.trim().toUpperCase()
+      : 'UJIAN AKHIR SEMESTER'
 
     const upserts = [
       prisma.systemSetting.upsert({
@@ -130,6 +136,11 @@ export async function POST(request: Request) {
         where: { key: 'PTS_TITLE' },
         update: { value: String(judulUjian || 'Penilaian Tengah Semester (PTS)') },
         create: { key: 'PTS_TITLE', value: String(judulUjian || 'Penilaian Tengah Semester (PTS)') }
+      }),
+      prisma.systemSetting.upsert({
+        where: { key: 'RAPOR_JUDUL_PERIODE' },
+        update: { value: cleanRaporJudul },
+        create: { key: 'RAPOR_JUDUL_PERIODE', value: cleanRaporJudul }
       })
     ]
 
@@ -144,7 +155,8 @@ export async function POST(request: Request) {
       bobotHarian: bobotHarian ?? 40,
       bobotPts: bobotPts ?? 60,
       tipeUjian: tipeUjian || 'PTS',
-      judulUjian: judulUjian || 'Penilaian Tengah Semester (PTS)'
+      judulUjian: judulUjian || 'Penilaian Tengah Semester (PTS)',
+      raporJudulPeriode: cleanRaporJudul
     })
   } catch (error: any) {
     return NextResponse.json({ error: error?.message || 'Server error' }, { status: 500 })

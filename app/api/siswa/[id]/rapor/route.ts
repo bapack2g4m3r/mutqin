@@ -73,12 +73,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
   // Ambil konfigurasi bobot rapor & tipe ujian aktif dari SystemSetting
   const ptsWeightRecords = await prisma.systemSetting.findMany({
-    where: { key: { in: ['PTS_WEIGHT_HARIAN', 'PTS_WEIGHT_PTS', 'PTS_TYPE'] } }
+    where: { key: { in: ['PTS_WEIGHT_HARIAN', 'PTS_WEIGHT_PTS', 'PTS_TYPE', 'RAPOR_JUDUL_PERIODE'] } }
   })
   const ptsWeightMap = new Map(ptsWeightRecords.map(s => [s.key, s.value]))
   const weightHarian = ptsWeightMap.has('PTS_WEIGHT_HARIAN') ? parseInt(ptsWeightMap.get('PTS_WEIGHT_HARIAN')!) || 40 : 40
   const weightPts = ptsWeightMap.has('PTS_WEIGHT_PTS') ? parseInt(ptsWeightMap.get('PTS_WEIGHT_PTS')!) || 60 : 60
   const activePtsType = ptsWeightMap.get('PTS_TYPE') || 'PTS'
+  const raporJudulPeriode = ptsWeightMap.get('RAPOR_JUDUL_PERIODE') || 'UJIAN AKHIR SEMESTER'
   const customWeights = { harian: weightHarian, pts: weightPts }
 
   const isPtsSetoran = (s: any) => {
@@ -213,6 +214,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   return NextResponse.json({
     siswa,
     semester: activeSemesterName,
+    raporJudulPeriode,
     rapor: {
       tahfidz: {
         komponen: [

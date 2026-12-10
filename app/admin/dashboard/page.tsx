@@ -74,6 +74,7 @@ export default function AdminDashboard() {
         setPtsBobotPts(d.bobotPts ?? 60)
         if (d.tipeUjian) setPtsTipeUjian(d.tipeUjian)
         if (d.judulUjian) setPtsJudulUjian(d.judulUjian)
+        if (d.raporJudulPeriode) setRaporJudulPeriode(d.raporJudulPeriode)
       }
     }).catch(() => {})
     fetch('/api/akademik', { cache: 'no-store' }).then(r => r.json()).then(d => {
@@ -99,6 +100,7 @@ export default function AdminDashboard() {
   const [ptsBobotPts, setPtsBobotPts] = useState(60)
   const [ptsTipeUjian, setPtsTipeUjian] = useState('PTS')
   const [ptsJudulUjian, setPtsJudulUjian] = useState('Penilaian Tengah Semester (PTS)')
+  const [raporJudulPeriode, setRaporJudulPeriode] = useState('UJIAN AKHIR SEMESTER')
   const [ptsSaving, setPtsSaving] = useState(false)
   const [ptsModalOpen, setPtsModalOpen] = useState(false)
 
@@ -124,7 +126,8 @@ export default function AdminDashboard() {
           bobotHarian: ptsBobotHarian,
           bobotPts: ptsBobotPts,
           tipeUjian: ptsTipeUjian,
-          judulUjian: ptsJudulUjian
+          judulUjian: ptsJudulUjian,
+          raporJudulPeriode
         })
       })
       const d = await res.json()
@@ -1182,6 +1185,7 @@ export default function AdminDashboard() {
                     const val = e.target.value
                     setPtsTipeUjian(val)
                     if (val === 'PTS') setPtsJudulUjian('Penilaian Tengah Semester (PTS)')
+                    else if (val === 'UAS') setPtsJudulUjian('Ujian Akhir Semester (UAS)')
                     else if (val === 'PAS') setPtsJudulUjian('Penilaian Akhir Semester (PAS)')
                     else if (val === 'PAT') setPtsJudulUjian('Penilaian Akhir Tahun (PAT)')
                     else if (val === 'TASMI') setPtsJudulUjian("Ujian Tasmi' / Kenaikan Jilid")
@@ -1189,6 +1193,7 @@ export default function AdminDashboard() {
                   style={{ width: '100%', boxSizing: 'border-box', fontWeight: 700 }}
                 >
                   <option value="PTS">PTS</option>
+                  <option value="UAS">UAS</option>
                   <option value="PAS">PAS</option>
                   <option value="PAT">PAT</option>
                   <option value="TASMI">Tasmi&apos; / Jilid</option>
@@ -1226,6 +1231,53 @@ export default function AdminDashboard() {
               />
               <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px' }}>
                 Teks ini otomatis tampil di banner Dashboard Guru dan header ujian.
+              </div>
+            </div>
+
+            {/* 2B. JUDUL PERIODE CETAK RAPOR */}
+            <div style={{
+              background: '#f8fafc',
+              borderRadius: '14px',
+              padding: '14px 16px',
+              border: '1px solid #e2e8f0',
+              marginBottom: '16px'
+            }}>
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#1e293b', marginBottom: '8px' }}>
+                📄 Judul Periode di Cetak Rapor
+              </label>
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '8px' }}>
+                {['UJIAN AKHIR SEMESTER', 'TENGAH SEMESTER', 'PENILAIAN AKHIR SEMESTER', 'PENILAIAN AKHIR TAHUN'].map(preset => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setRaporJudulPeriode(preset)}
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      padding: '4px 10px',
+                      borderRadius: '8px',
+                      cursor: 'pointer',
+                      border: raporJudulPeriode.toUpperCase() === preset ? '1.5px solid #1e3a8a' : '1px solid #cbd5e1',
+                      background: raporJudulPeriode.toUpperCase() === preset ? '#dbeafe' : 'white',
+                      color: raporJudulPeriode.toUpperCase() === preset ? '#1e3a8a' : '#475569'
+                    }}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="text"
+                className="input"
+                value={raporJudulPeriode}
+                onChange={e => setRaporJudulPeriode(e.target.value)}
+                placeholder="Contoh: UJIAN AKHIR SEMESTER"
+                style={{ width: '100%', boxSizing: 'border-box', fontWeight: 700, textTransform: 'uppercase' }}
+              />
+              <div style={{ fontSize: '11px', color: '#64748b', marginTop: '6px', lineHeight: 1.4 }}>
+                Preview kop rapor: <strong style={{ color: '#1e3a8a' }}>{(raporJudulPeriode || 'UJIAN AKHIR SEMESTER').toUpperCase()} {(semesterAktif || 'GANJIL').toUpperCase()}</strong>
+                <br />
+                <span style={{ color: '#94a3b8' }}>Hanya mengubah teks judul di lembar cetak rapor, tanpa mengubah data nilai ujian yang sudah diinput guru.</span>
               </div>
             </div>
 

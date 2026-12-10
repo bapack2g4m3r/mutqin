@@ -31,6 +31,25 @@ interface RaporResult {
   }
 }
 
+function getTodayIsoLocal(): string {
+  const now = new Date()
+  const y = now.getFullYear()
+  const m = String(now.getMonth() + 1).padStart(2, '0')
+  const d = String(now.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+function formatTanggalIndonesia(dateIso: string): string {
+  if (!dateIso) {
+    return new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+  }
+  const [y, m, d] = dateIso.split('-').map(Number)
+  if (!y || !m || !d) {
+    return new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+  }
+  return new Date(y, m - 1, d).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+}
+
 export default function RaporMassalPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -49,6 +68,8 @@ export default function RaporMassalPage() {
   const [isPrintMode, setIsPrintMode] = useState(false)
   const [raporData, setRaporData] = useState<RaporResult[]>([])
   const [semesterName, setSemesterName] = useState('GANJIL')
+  const [raporJudulPeriode, setRaporJudulPeriode] = useState('UJIAN AKHIR SEMESTER')
+  const [printDate, setPrintDate] = useState<string>(() => getTodayIsoLocal())
   const [loadingRapor, setLoadingRapor] = useState(false)
 
   // Fetch classes and students
@@ -155,6 +176,7 @@ export default function RaporMassalPage() {
       if (data.results) {
         setRaporData(data.results)
         setSemesterName(data.semester || 'GANJIL')
+        setRaporJudulPeriode(data.raporJudulPeriode || 'UJIAN AKHIR SEMESTER')
         setIsPrintMode(true)
       } else {
         alert('Gagal memuat data rapor siswa.')
@@ -167,7 +189,7 @@ export default function RaporMassalPage() {
     }
   }
 
-  const tanggalStr = '3 Oktober 2026'
+  const tanggalStr = formatTanggalIndonesia(printDate)
 
   // ─────────────────────────────────────────────────────────────────────────────
   // RENDER: PRINT VIEW
@@ -462,17 +484,42 @@ export default function RaporMassalPage() {
             </div>
           </div>
 
-          <button
-            onClick={() => window.print()}
-            className="btn btn-primary"
-            style={{ padding: '12px 24px', fontSize: '14px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '8px' }}
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-              <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
-              <rect x="6" y="14" width="12" height="8"/>
-            </svg>
-            Cetak Semua Rapor (A4 · {raporData.length} Lembar)
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                background: '#f8fafc',
+                border: '1px solid #cbd5e1',
+                borderRadius: '8px',
+                padding: '8px 12px',
+                fontSize: '13px',
+                fontWeight: 600,
+                color: '#475569'
+              }}
+              title="Tanggal titimangsa rapor"
+            >
+              <span>Titimangsa:</span>
+              <input
+                type="date"
+                value={printDate}
+                onChange={e => setPrintDate(e.target.value)}
+                style={{ border: 'none', background: 'transparent', fontSize: '13px', fontWeight: 700, color: '#0f172a', outline: 'none', cursor: 'pointer' }}
+              />
+            </label>
+            <button
+              onClick={() => window.print()}
+              className="btn btn-primary"
+              style={{ padding: '12px 24px', fontSize: '14px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '8px' }}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                <rect x="6" y="14" width="12" height="8"/>
+              </svg>
+              Cetak Semua Rapor (A4 · {raporData.length} Lembar)
+            </button>
+          </div>
         </div>
 
         {/* Multi-page Reports */}
@@ -505,7 +552,7 @@ export default function RaporMassalPage() {
               {/* JUDUL */}
               <div className="judul-rapor">
                 <div>RAPOR TAHSIN TAHFIZH AL QURAN</div>
-                <div>TENGAH SEMESTER {(semesterName || 'GANJIL').toUpperCase()}</div>
+                <div>{(raporJudulPeriode || 'UJIAN AKHIR SEMESTER').toUpperCase()} {(semesterName || 'GANJIL').toUpperCase()}</div>
                 <div>SMP GLOBAL INSANI SCHOOL</div>
                 <div>TAHUN PELAJARAN {siswa.kelasRef?.tahunAjaran?.nama || '-'}</div>
               </div>

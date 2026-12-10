@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mutqin-v22'
+const CACHE_NAME = 'mutqin-v23'
 const STATIC_ASSETS = [
   '/',
   '/login',
