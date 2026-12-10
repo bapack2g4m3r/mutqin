@@ -4,6 +4,8 @@ import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { getPredikat, combineNilaiRapor } from '@/lib/surah-data'
 
+export const dynamic = 'force-dynamic'
+
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -89,6 +91,15 @@ export async function POST(req: NextRequest) {
     const raporJudulPeriode = ptsWeightMap.get('RAPOR_JUDUL_PERIODE') || 'UJIAN AKHIR SEMESTER'
     const customWeights = { harian: weightHarian, pts: weightPts }
 
+    const isAnyUjianSetoran = (s: any) => {
+      try {
+        const p = JSON.parse(s.nilaiKomponen)
+        return p.isUjian === true
+      } catch {
+        return false
+      }
+    }
+
     const isPtsSetoran = (s: any) => {
       try {
         const p = JSON.parse(s.nilaiKomponen)
@@ -103,10 +114,10 @@ export async function POST(req: NextRequest) {
       const tahfidz = setorans.filter(s => s.jenis === 'TAHFIDZ')
       const tahsin = setorans.filter(s => s.jenis === 'TAHSIN')
 
-      const tahfidzHarian = tahfidz.filter(s => !isPtsSetoran(s))
+      const tahfidzHarian = tahfidz.filter(s => !isAnyUjianSetoran(s))
       const tahfidzPts = tahfidz.find(s => isPtsSetoran(s))
 
-      const tahsinHarian = tahsin.filter(s => !isPtsSetoran(s))
+      const tahsinHarian = tahsin.filter(s => !isAnyUjianSetoran(s))
       const tahsinPts = tahsin.find(s => isPtsSetoran(s))
 
       // ─── 1. TAHFIDZ ─────────────────────────────────────────────────────────

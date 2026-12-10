@@ -68,7 +68,7 @@ export default function RaporPrintView({ siswaId, backUrl }: RaporPrintViewProps
     setLoading(true)
     setErrorMsg(null)
 
-    fetch(`/api/siswa/${siswaId}/rapor`)
+    fetch(`/api/siswa/${siswaId}/rapor`, { cache: 'no-store' })
       .then(async res => {
         const d = await res.json()
         if (!res.ok || d.error) {

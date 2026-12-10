@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mutqin-v23'
+const CACHE_NAME = 'mutqin-v24'
 const STATIC_ASSETS = [
   '/',
   '/login',
@@ -87,7 +87,8 @@ self.addEventListener('fetch', event => {
     (url.pathname.startsWith('/api/settings') && url.pathname !== '/api/settings/pts') ||
     url.pathname.startsWith('/api/dashboard') ||
     url.pathname.startsWith('/api/akademik') ||
-    url.pathname.startsWith('/api/rapor')
+    url.pathname.startsWith('/api/rapor') ||
+    url.pathname.endsWith('/rapor')
   ) {
     return
   }
