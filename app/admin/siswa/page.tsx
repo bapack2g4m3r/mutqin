@@ -7,6 +7,8 @@ interface Siswa {
   id: string; nis: string; nisn?: string; nama: string; kelas: string; kelasId?: string; halaqahId?: string | null
   ortu?: { user: { name: string; email: string, username?: string } }
   setorans: Array<{ jenis: string; nilaiAkhir: number }>
+  _count?: { setorans: number }
+  rataRataNilai?: number | null
   capaianJuz?: number
 }
 
@@ -643,6 +645,9 @@ export default function AdminSiswaPage() {
   const avgNilai = (s: Siswa['setorans']) =>
     s.length ? Math.round(s.reduce((a, x) => a + x.nilaiAkhir, 0) / s.length) : null
 
+  const getTotalSetoran = (s: Siswa) => s._count?.setorans ?? s.setorans.length
+  const getRataRata = (s: Siswa) => (s.rataRataNilai !== undefined ? s.rataRataNilai : avgNilai(s.setorans))
+
   // Filter data
   const filteredSiswa = siswa.filter(s => {
     let match = true
@@ -664,8 +669,8 @@ export default function AdminSiswaPage() {
     if (sortKey === 'nis') { valA = a.nis; valB = b.nis }
     else if (sortKey === 'nama') { valA = a.nama; valB = b.nama }
     else if (sortKey === 'kelas') { valA = a.kelas; valB = b.kelas }
-    else if (sortKey === 'totalSetoran') { valA = a.setorans.length; valB = b.setorans.length }
-    else if (sortKey === 'rataRata') { valA = avgNilai(a.setorans) || 0; valB = avgNilai(b.setorans) || 0 }
+    else if (sortKey === 'totalSetoran') { valA = getTotalSetoran(a); valB = getTotalSetoran(b) }
+    else if (sortKey === 'rataRata') { valA = getRataRata(a) || 0; valB = getRataRata(b) || 0 }
     
     if (valA < valB) return sortOrder === 'asc' ? -1 : 1
     if (valA > valB) return sortOrder === 'asc' ? 1 : -1
@@ -788,7 +793,7 @@ export default function AdminSiswaPage() {
             ) : (
               currentData.map((s, index) => {
                 const idx = (page - 1) * itemsPerPage + index
-                const avg = avgNilai(s.setorans)
+                const avg = getRataRata(s)
                 return (
                   <tr key={s.id} style={{ background: selectedIds.includes(s.id) ? '#f0f9ff' : 'transparent', transition: 'background 0.2s' }}>
                     <td style={{ textAlign: 'center' }}>
@@ -822,7 +827,7 @@ export default function AdminSiswaPage() {
                     </td>
                     <td style={{ textAlign: 'center' }}>
                       <span style={{ padding: '3px 10px', background: '#f1f5f9', borderRadius: '8px', fontSize: '13px', fontWeight: 600, color: '#475569' }}>
-                        {s.setorans.length}×
+                        {getTotalSetoran(s)}×
                       </span>
                     </td>
                     <td style={{ textAlign: 'center' }}>

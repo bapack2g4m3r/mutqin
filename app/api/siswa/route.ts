@@ -54,9 +54,22 @@ export async function GET(req: NextRequest) {
       prisma.siswa.count({ where }),
     ])
 
+    const siswaIds = siswa.map(s => s.id)
+    const avgStats = siswaIds.length > 0
+      ? await prisma.setoran.groupBy({
+          by: ['siswaId'],
+          _avg: { nilaiAkhir: true },
+          where: { siswaId: { in: siswaIds } },
+        })
+      : []
+    const avgMap = new Map(
+      avgStats.map(a => [a.siswaId, a._avg.nilaiAkhir !== null ? Math.round(a._avg.nilaiAkhir) : null])
+    )
+
     const mappedSiswa = siswa.map(s => ({
       ...s,
-      kelas: s.kelasRef ? s.kelasRef.nama : s.kelas || ''
+      kelas: s.kelasRef ? s.kelasRef.nama : s.kelas || '',
+      rataRataNilai: avgMap.get(s.id) ?? null,
     }))
 
     return NextResponse.json({ siswa: mappedSiswa, total, page, limit })
