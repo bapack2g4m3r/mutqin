@@ -333,7 +333,8 @@ export default function AdminDashboard() {
                   borderRadius: '6px',
                   background: ptsEnabled ? '#dcfce7' : '#fee2e2',
                   color: ptsEnabled ? '#15803d' : '#b91c1c',
-                  letterSpacing: '0.04em'
+                  letterSpacing: '0.04em',
+                  whiteSpace: 'nowrap'
                 }}>
                   {!ptsEnabled
                     ? 'DITUTUP'
@@ -975,7 +976,7 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* MODAL PENGATURAN UJIAN PTS */}
+      {/* MODAL PENGATURAN UJIAN & RAPOR */}
       {ptsModalOpen && (
         <div style={{
           position: 'fixed',
@@ -986,24 +987,35 @@ export default function AdminDashboard() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          padding: '20px'
+          padding: '16px'
         }}>
           <div style={{
             background: 'white',
             borderRadius: '20px',
             width: '100%',
-            maxWidth: '520px',
-            padding: '28px',
+            maxWidth: '580px',
+            maxHeight: '90vh',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
             boxShadow: '0 20px 40px rgba(0,0,0,0.2)',
             position: 'relative'
           }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+            {/* Fixed Modal Header */}
+            <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              padding: '20px 24px 16px',
+              borderBottom: '1px solid #f1f5f9',
+              flexShrink: 0
+            }}>
               <div>
-                <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 800, color: '#1e293b' }}>
-                  ⚙️ Pengaturan Ujian PTS
+                <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#1e293b' }}>
+                  ⚙️ Pengaturan Ujian &amp; Rapor
                 </h2>
-                <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#64748b' }}>
-                  Kelola akses input nilai ujian tengah semester & bobot rapor
+                <p style={{ margin: '4px 0 0', fontSize: '12px', color: '#64748b' }}>
+                  Kelola akses input nilai ujian, judul rapor &amp; bobot penilaian
                 </p>
               </div>
               <button
@@ -1016,12 +1028,20 @@ export default function AdminDashboard() {
                   height: '32px',
                   fontWeight: 'bold',
                   cursor: 'pointer',
-                  color: '#64748b'
+                  color: '#64748b',
+                  flexShrink: 0
                 }}
               >
                 ✕
               </button>
             </div>
+
+            {/* Scrollable Modal Body */}
+            <div style={{
+              padding: '16px 24px',
+              overflowY: 'auto',
+              flex: 1
+            }}>
 
             {/* 1. TOGGLE ON / OFF */}
             <div style={{
@@ -1344,9 +1364,18 @@ export default function AdminDashboard() {
                 <span>{ptsBobotHarian + ptsBobotPts === 100 ? '✓ Valid (100%)' : '✕ Harus berjumlah 100%'}</span>
               </div>
             </div>
+            </div>
 
-            {/* ACTION BUTTONS */}
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+            {/* Fixed Modal Footer */}
+            <div style={{
+              display: 'flex',
+              gap: '12px',
+              justifyContent: 'flex-end',
+              padding: '14px 24px',
+              borderTop: '1px solid #f1f5f9',
+              background: '#f8fafc',
+              flexShrink: 0
+            }}>
               <button
                 type="button"
                 onClick={() => setPtsModalOpen(false)}
